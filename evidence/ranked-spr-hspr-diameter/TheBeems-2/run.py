@@ -1,10 +1,13 @@
-"""Exact eleven-leaf HSPR distance, using Collienne et al., Theorem 8."""
+"""Exact eleven-leaf HSPR and RSPR pair distance, using Theorems 8 and 10."""
 
+from collections import Counter, deque
 import json
 
 
-SOURCE = (0x410, 0x300, 0x003, 0x00C, 0x430, 0x0C0, 0x303, 0x43C, 0x3C3, 0x7FF)
-TARGET = (0x0C0, 0x4C0, 0x300, 0x003, 0x00C, 0x01C, 0x4DC, 0x4DF, 0x4FF, 0x7FF)
+SOURCE = (0x300, 0x003, 0x00C, 0x40C, 0x030, 0x0C0, 0x303, 0x43C, 0x3C3, 0x7FF)
+TARGET = (0x0C0, 0x420, 0x300, 0x003, 0x00C, 0x01C, 0x0DC, 0x0DF, 0x4FF, 0x7FF)
+ORIGINAL_SOURCE = (0x410, 0x300, 0x003, 0x00C, 0x430, 0x0C0, 0x303, 0x43C, 0x3C3, 0x7FF)
+ORIGINAL_TARGET = (0x0C0, 0x4C0, 0x300, 0x003, 0x00C, 0x01C, 0x4DC, 0x4DF, 0x4FF, 0x7FF)
 
 
 def encode(clusters):
@@ -117,14 +120,48 @@ def check(source, target, forward_depth, reverse_depth):
     return meeting, forward_sizes, reverse_sizes
 
 
-def main():
-    print('source (ranked hexadecimal clusters):', ' '.join(f'{mask:03x}' for mask in SOURCE))
-    print('target (ranked hexadecimal clusters):', ' '.join(f'{mask:03x}' for mask in TARGET))
-    meeting, forward, reverse = check(SOURCE, TARGET, 7, 7)
+def rerankings(clusters, budget):
+    seen = {clusters}
+    queue = deque([(clusters, 0)])
+    while queue:
+        order, cost = queue.popleft()
+        yield order, cost
+        if cost == budget:
+            continue
+        for i in range(len(order) - 2):
+            a, b = order[i:i + 2]
+            if a & b:
+                continue
+            neighbor = (*order[:i], b, a, *order[i + 2:])
+            if neighbor not in seen:
+                seen.add(neighbor)
+                queue.append((neighbor, cost + 1))
+
+
+def confirm_hspr_fourteen(source, target):
+    print('source (ranked hexadecimal clusters):', ' '.join(f'{mask:03x}' for mask in source))
+    print('target (ranked hexadecimal clusters):', ' '.join(f'{mask:03x}' for mask in target))
+    meeting, forward, reverse = check(source, target, 7, 7)
     if meeting != 7:
         raise AssertionError(f'expected first intersection at forward depth 7, got {meeting}')
     print('forward cumulative states before meeting:', forward)
     print('reverse cumulative quotient states:', reverse)
+
+
+def main():
+    confirm_hspr_fourteen(ORIGINAL_SOURCE, ORIGINAL_TARGET)
+    confirm_hspr_fourteen(SOURCE, TARGET)
+    checked = Counter({0: 1})
+    for candidate, swap_cost in rerankings(TARGET, 13):
+        if swap_cost == 0:
+            continue
+        budget = 13 - swap_cost
+        split = budget // 2
+        meeting, _, _ = check(SOURCE, candidate, split, budget - split)
+        if meeting is not None:
+            raise AssertionError(f'RSPR route within 13 via {candidate} at swap cost {swap_cost}')
+        checked[swap_cost] += 1
+    print('number of target rankings checked by swap distance:', sorted(checked.items()))
     print(json.dumps({'interval': ['14', '14']}))
 
 
