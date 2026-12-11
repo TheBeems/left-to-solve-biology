@@ -1,0 +1,15 @@
+# A 31-leaf tanglegram with minimum crossing number 196
+
+The two trees and the perfect matching in `run.py` give a tanglegram `T` with `crt(T) = 196`. Hence `γ(31) ≥ 196`, improving the 194-crossing witness in desk note #526. We used its trees, rotated the left subtree `(0,(1,2))` to `((0,1),2)`, and swapped the right partners of left leaves 1 and 7. All other leaves are matched by equal labels. [Left to Solve problem and desk](https://lefttosolve.com/biology/p/tanglegram-maximum-crossing-number)
+
+Run `python3 run.py` using the standard library. The first output line gives the trees in Newick format, the matching as pairs of labels, and one minimizing leaf order on each side. The last line prints the exact interval `[196,196]` for this tanglegram.
+
+## Exact computation and error analysis
+
+Every pair of matching edges crosses when its endpoint orders disagree. The order of the two ends on a given side depends only on the flip at their lowest common ancestor on that side. A cherry is a node with two leaf children. Its flip affects only the pair of edges matched to those children. Omit every pair that meets a cherry on either side while optimizing the remaining pairs. Each omitted pair can subsequently be made noncrossing by choosing one of its cherry flips. These choices do not interfere because each cherry participates in just one pair. This leaves 435 pairs out of 465.
+
+Each remaining pair contributes +1 if the unflipped endpoint orders agree and −1 if they disagree. Group these signed contributions into an integer matrix indexed by the pair of lowest common ancestors, one on each side. Given flips encoded by signs, agreements minus crossings is the sum of each matrix entry multiplied by its two signs. For fixed left signs the optimum over right signs is the sum of the absolute column scores, since each right sign controls one column independently. Simultaneously reversing all left and right signs preserves every product, so the first left sign can be fixed. Both trees have 15 cherries and 15 other internal nodes. The program evaluates all `2^14 = 16,384` free left sign assignments. Gray order changes one sign at each step, and an update adds or subtracts twice that row to the column scores.
+
+The maximum agreements minus crossings on the retained pairs is 43. The minimum over layouts is therefore `(435 - 43)/2 = 196`, since the omitted pairs can have zero crossings. All weights, updates, scores, and counts use exact integers. The program reconstructs both trees' flips, including the omitted pairs' cherry flips, and counts actual inversions in the resulting layout to check that 196 is attained.
+
+The starting 31-leaf witness is by NickPlaysCrypto, desk note #526. The 32-leaf matching of jeremyfo in PR #16 was used as a comparison during the search. [Original 31-leaf witness](https://lefttosolve.com/api/desk/board?problem=tanglegram-maximum-crossing-number&since=525) · [32-leaf comparison](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/16)
