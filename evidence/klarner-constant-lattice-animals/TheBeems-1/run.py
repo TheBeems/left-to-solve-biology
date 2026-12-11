@@ -47,7 +47,7 @@ def row_runs(row):
     return tuple(runs)
 
 
-def successors(groups, rows, excess):
+def successors(groups, rows, excess, spans):
     """New frontier partitions for rows that touch all the old groups."""
     # Each surviving old group needs an edge across this row boundary. At
     # most one of those edges can account for spanning a new row boundary.
@@ -70,7 +70,11 @@ def successors(groups, rows, excess):
             independent.append(merged)
             components = independent
         components.sort()
-        results.append((row, tuple(components), cuts, size - 1 + len(groups) - len(components)))
+        spanned = 0
+        for component in components:
+            spanned |= spans[component]
+        results.append((row, tuple(components), cuts,
+                        size - 1 + len(groups) - len(components), spanned))
     return results
 
 
@@ -171,6 +175,11 @@ def transfer(limit, width, bits, rows, table, motifs, totals, verbose):
     max_height = limit - width + 1
     max_excess = limit - 2 * width + 1
     wall_to_wall = (1 << (width - 1)) - 1
+    spans = [0] + [(1 << (row.bit_length() - 1)) - (row & -row)
+                   for row in range(1, 1 << width)]
+    cut_deficit = [width - cuts.bit_count() for cuts in range(1 << (width - 1))]
+    cut_endpoints = [(wall_to_wall ^ cuts) | ((wall_to_wall ^ cuts) << 1)
+                     for cuts in range(1 << (width - 1))]
     digit = (1 << bits) - 1
     weights = None if motifs is None else MotifWeights(width, max_excess, bits)
     initial = 1
@@ -220,13 +229,12 @@ def transfer(limit, width, bits, rows, table, motifs, totals, verbose):
             break
         next_excess = limit - width - max(width, height + 1) + 1
         newer = defaultdict(int)
-        cut_deficit = [width - cuts.bit_count() for cuts in range(1 << (width - 1))]
         for (groups, cuts), weight in records.items():
             if len(groups) > next_excess + 1:
                 continue
             steps = table.get(groups)
             if steps is None:
-                steps = table[groups] = successors(groups, rows, max_excess)
+                steps = table[groups] = successors(groups, rows, max_excess, spans)
             if weights:
                 persisted, seeds, advanced = weights.prepare(weight, sum(groups))
                 polynomial = weight & weights.lane_mask
@@ -234,7 +242,7 @@ def transfer(limit, width, bits, rows, table, motifs, totals, verbose):
                 polynomial = weight
             least_degree = ((polynomial & -polynomial).bit_length() - 1) // bits
             excess_budget = next_excess - least_degree
-            for row, components, new_cuts, raw_excess in steps:
+            for row, components, new_cuts, raw_excess, spanned in steps:
                 extra = raw_excess - (new_cuts & ~cuts).bit_count()
                 if extra > excess_budget:
                     continue
@@ -242,7 +250,15 @@ def transfer(limit, width, bits, rows, table, motifs, totals, verbose):
                 # The partial shape has excess + height + components - 1
                 # + crossed cuts cells. Its unfinished rows need a cell each.
                 reserve = len(components) - cut_deficit[joined]
-                cap = next_excess - max(0, reserve) - extra
+                # All frontier cells and endpoints of the missing cuts have
+                # to connect. A cut separating these terminals, not spanned
+                # by any one old group, must therefore be crossed in a future
+                # row. Charge the cuts already crossed once and the mandatory
+                # len(components) - 1 repeated edges at the next row boundary.
+                demands = row | cut_endpoints[joined]
+                repeated = (spans[demands] & joined & ~spanned).bit_count()
+                future = len(components) - 1 + repeated
+                cap = next_excess - max(future, reserve) - extra
                 if least_degree > cap:
                     continue
                 if weights:
@@ -381,33 +397,33 @@ def verify_supersolution(prefix, upper, values):
 
 
 CERTIFICATE = {
-    "C": "34833743496731/100000000000000",
-    "D": "10707725686117/25000000000000",
-    "E": "5655972085739/10000000000000",
-    "F": "155406571466609/100000000000000",
-    "G": "46463675957301/50000000000000",
-    "H": "18212095727869/25000000000000",
-    "P": "31239609771003/50000000000000",
-    "Q": "9091907761803/25000000000000",
-    "R": "23454655168373/100000000000000",
-    "S": "30017480157007/100000000000000",
-    "T": "3549122785441/12500000000000",
-    "U": "48782055916953/100000000000000",
-    "V": "148971209209/1250000000000",
-    "W": "9800307716189/100000000000000",
-    "X": "16475285536807/100000000000000",
-    "Y": "1706793430273/12500000000000",
-    "Z": "5635518425727/50000000000000"
+    "C": "17423729800681/50000000000000",
+    "D": "42807239047183/100000000000000",
+    "E": "28220172170563/50000000000000",
+    "F": "30948455605359/20000000000000",
+    "G": "11581269400153/12500000000000",
+    "H": "72715912830293/100000000000000",
+    "P": "62092122815571/100000000000000",
+    "Q": "18104905425049/50000000000000",
+    "R": "23403206263631/100000000000000",
+    "S": "2990867377311/10000000000000",
+    "T": "14155505967907/50000000000000",
+    "U": "758526359719/1562500000000",
+    "V": "11849511037483/100000000000000",
+    "W": "1219044965543/12500000000000",
+    "X": "4115375222083/25000000000000",
+    "Y": "13650846529287/100000000000000",
+    "Z": "704770324721/6250000000000"
 }
 
 
-UPPER = "4492119/1000000"
+UPPER = "224320481/50000000"
 
 
-DEPTH = 20
+DEPTH = 22
 
 
-EXPECTED = "783fe055be852d41a6d8ff8416b0749b85b280339e8da70be520f7daeda90f8b"
+EXPECTED = "3647c99b1b814428dc20c0c110069be89a9e1c4c6a402f2e8285fbeeb990d6e0"
 
 
 def main():
