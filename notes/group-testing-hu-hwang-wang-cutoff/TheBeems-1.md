@@ -1,4 +1,63 @@
-# Two inclusive cutoffs for adaptive Boolean group testing
+# A uniform cutoff for adaptive Boolean group testing
+
+For exactly d positives among n items, with 0 < d < n, individual testing attains the minimax depth n−1 whenever **114n < 307d**. In particular **469n ≤ 1263d** is an inclusive uniform cutoff. The earlier uniform bound in this contribution was 13n ≤ 35d. At (d,n)=(114,307) the existing lower bound reaches 305 tests; equality with 306 tests at this endpoint remains open in this argument.
+
+## Finite extension
+
+The previous certificate below already covers n/d ≤ 35/13 for every d, and n/d ≤ 27/10 for d ≥ 511. Since 307/114 < 27/10, it suffices to check 1 ≤ d ≤ 510 and floor(35d/13) < n ≤ floor((307d−1)/114). There are 67 such pairs.
+
+Write M(d,n) for the minimax depth. Iterating Lemma 4 of Hu, Hwang and Wang gives M(d,n) ≥ min(n−1, 2q + M(d−q,n−q)). The certificate below gives one of three lower bounds for each of the 67 pairs. The exact counting bound certifies 51 pairs. The two-query bound proved below certifies 7, by applying it to r=d−q and n−q=4r+4+e with r≥80 and e in {1,2,3}. The remaining 9 follow by diagonal propagation from previously checked obstruction rows in the same submission. A row (a,b,h) means M(a,b) ≥ h+1. If n−b=d−a, the diagonal lemma gives M(d,n) ≥ min(n−1,h+1+2(d−a)). The earlier Python appendix verifies the nine source rows as part of its original certificate. [Hu, Hwang and Wang, Lemma 4](https://doi.org/10.1137/0602011) · [Earlier certificate at the exact revision](https://github.com/TheBeems/left-to-solve-biology/blob/a8490b3d2b3e36a10cd3b6862e61a1c6d573e804/notes/group-testing-hu-hwang-wang-cutoff/TheBeems-1.md).
+
+The strict cutoff is the mathematical statement. The fraction 1263/469 is the largest attained ratio strictly below 307/114 for denominators up to 510. Indeed 307·469−114·1263=1, and 469+114=583>510. The unchanged large-d certificate bridges all larger denominators. These inequalities give no conclusion at 307/114 itself.
+
+The following independent standard-library Python block replays the finite extension. Then follow the original certificate and its reproducible appendices below.
+
+```python
+"""Extend the all-d cutoff using the nine named obstruction rows of PR 202."""
+from collections import Counter
+from math import comb
+
+
+# Each (a,b,h) is a previously checked obstruction to a height-h decision tree.
+ROWS = ((130,521,418), (123,492,395), (116,463,372), (110,435,351),
+        (103,406,328), (95,376,303), (86,345,276), (82,319,259), (75,290,236))
+
+
+def certificate(d,n):
+    q = (4*d-n+2)//3
+    if 0 <= q < d and (comb(n-q,d-q) << (2*q+2)) > 1 << n:
+        return "binomial"
+    q = (4*d-n+4)//3+1
+    r = d-q
+    e = n-q-4-4*r
+    if q >= 0 and r >= 80 and e in (1,2,3):
+        bound = 2*q+2+(comb(4*r+e,r)-1).bit_length()
+        if bound >= n-1:
+            return "two queries"
+    for a,b,h in ROWS:
+        if d >= a and n-b == d-a and h+1+2*(d-a) >= n-1:
+            return "previous obstruction"
+    return None
+
+
+def check_window():
+    counts = Counter()
+    for d in range(1,511):
+        for n in range(35*d//13 + 1, (307*d-1)//114 + 1):
+            proof = certificate(d,n)
+            if proof is None:
+                raise ArithmeticError((d,n))
+            counts[proof] += 1
+    print(dict(counts))
+    assert sum(counts.values()) == 67
+    assert 1263*114 < 307*469 and 307*10 < 27*114
+
+
+if __name__ == "__main__":
+    check_window()
+```
+
+## Earlier uniform and large-d certificates
 
 Testing individual items is minimax whenever there are exactly d positives among n items, 0 < d < n, and 13n ≤ 35d. For d ≥ 511 the same conclusion holds over the larger range 10n ≤ 27d. This improves the all-d cutoff of 269/100 reported in PR #92. The paper-and-code argument below is submitted as a research note for review. [Previous cutoff and obstruction tuples](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/92)
 
