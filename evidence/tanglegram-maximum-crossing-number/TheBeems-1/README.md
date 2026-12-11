@@ -1,0 +1,15 @@
+# A 1,024-leaf tanglegram with crossing number 260,096
+
+The interval gives the minimum over all layouts of this particular pair of matched trees. It proves that the largest such minimum, γ(1024), is at least 260,096. The published lower bound for powers of two gives 259,328 at this size. [Czabarka, Liu and Székely, 2024](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v31i1p57)
+
+Both trees are perfect binary trees. In the reference drawing their leaves are numbered from 0 to 1023 on each side. The matching sends left leaf `32*a+b` to right leaf `32*sigma[b]+sigma[a]`. The program prints both trees in Newick format and all matching indices. The 32-element permutation `sigma` comes from jeremyfo's size-32 example. The contribution's main interval concerns size 16. Its program also computes 220 at size 32. We reproduce the latter independently. [PR #16, original program at the cited revision](https://github.com/lefttosolve-bio/left-to-solve-biology/blob/6bc3677aa53416550fe78c1a63c37fd4393ae30c/evidence/tanglegram-maximum-crossing-number/jeremyfo-1/run.py)
+
+## Exact computation
+
+For each of the 523,776 unordered pairs of matching edges, record its lowest common ancestor on each tree. Add +1 to that matrix entry for agreement of the two reference leaf orders and −1 for disagreement. Flipping the children of either ancestor reverses the order on that side. All other flips preserve it. Hence maximizing the weighted sum of products of left and right signs maximizes agreements minus crossings over all layouts.
+
+An edge whose endpoint has degree one contributes its absolute weight at optimum, since the free endpoint can adopt either sign. Eliminate those edges and solve the remaining connected components separately. Enumerate the signs on the smaller side of each component, fixing the first sign by simultaneous reversal. Each sign on the other side can then be chosen optimally and independently. The largest enumeration has 32,768 assignments. The maximum agreement minus disagreement is 3,584, so the minimum crossing count is (523,776 − 3,584)/2 = 260,096. The program reconstructs an attaining layout and recounts its crossings directly. All operations on counts and weights are exact integers.
+
+## Independent derivation
+
+For tanglegrams A and B on p and q labels with minima u and v, attach copies of the left tree of B to the leaves of the left tree of A. On the right, attach copies of the right tree of A to the leaves of the right tree of B. Match by both coordinates. Each choice of two different rows and two different columns contributes one crossing between its two diagonal pairs, whichever block orders are used. Within the q columns and the p rows, the respective restrictions are copies of A and B. These restrictions give a lower bound of C(p,2)C(q,2) + qu + pv. Choose optimal layouts for A and B, and repeat their inner orders in every copy. This attains all those minima simultaneously. With p = q = 32 and u = v = 220 the formula gives 496² + 64 × 220 = 260,096.
