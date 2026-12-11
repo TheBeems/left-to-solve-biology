@@ -303,7 +303,7 @@ def prefix_counts(limit, totals_only=False, verbose=False):
         motifs[label] = [x + y for x, y in zip(motifs[a], motifs[b])]
     if verbose or totals_only:
         print('Fixed counts', totals, flush=True)
-    return motifs
+    return motifs, totals
 
 
 # A pair denotes a power of the counting variable and a product of series.
@@ -397,27 +397,27 @@ def verify_supersolution(prefix, upper, values):
 
 
 CERTIFICATE = {
-    "C": "17423729800681/50000000000000",
-    "D": "42807239047183/100000000000000",
-    "E": "28220172170563/50000000000000",
-    "F": "30948455605359/20000000000000",
-    "G": "11581269400153/12500000000000",
-    "H": "72715912830293/100000000000000",
-    "P": "62092122815571/100000000000000",
-    "Q": "18104905425049/50000000000000",
-    "R": "23403206263631/100000000000000",
-    "S": "2990867377311/10000000000000",
-    "T": "14155505967907/50000000000000",
-    "U": "758526359719/1562500000000",
-    "V": "11849511037483/100000000000000",
-    "W": "1219044965543/12500000000000",
-    "X": "4115375222083/25000000000000",
-    "Y": "13650846529287/100000000000000",
-    "Z": "704770324721/6250000000000"
+    "C": "17423154973331/50000000000000",
+    "D": "8560159351487/20000000000000",
+    "E": "56420506497747/100000000000000",
+    "F": "15467475305809/10000000000000",
+    "G": "92617140117307/100000000000000",
+    "H": "9087486161701/12500000000000",
+    "P": "31028806465391/50000000000000",
+    "Q": "36196633609561/100000000000000",
+    "R": "5850115103239/25000000000000",
+    "S": "29899092526173/100000000000000",
+    "T": "28305852947851/100000000000000",
+    "U": "6065762490321/12500000000000",
+    "V": "11845602537329/100000000000000",
+    "W": "9749491690869/100000000000000",
+    "X": "16460250400523/100000000000000",
+    "Y": "13650968712087/100000000000000",
+    "Z": "5638363853137/50000000000000"
 }
 
 
-UPPER = "224320481/50000000"
+UPPER = "448584149/100000000"
 
 
 DEPTH = 22
@@ -426,12 +426,53 @@ DEPTH = 22
 EXPECTED = "3647c99b1b814428dc20c0c110069be89a9e1c4c6a402f2e8285fbeeb990d6e0"
 
 
+def pair_count(fixed, degree, hook_size):
+    pair_size = degree + 1 - hook_size
+    first = max(1, pair_size - len(fixed) + 1)
+    last = min(len(fixed) - 1, pair_size - 1)
+    return sum(fixed[i] * fixed[pair_size - i] for i in range(first, last + 1))
+
+
+def corrected_prefix(counts, fixed, cutoff):
+    if len(fixed) != len(counts["F"]) or any(
+        not a <= f <= n * a for n, (a, f) in enumerate(zip(fixed, counts["F"]))
+    ):
+        raise ValueError("fixed counts disagree with the F anchor bounds")
+    parents = {"C": "E", "D": "G", "E": "F"}
+    missing = {
+        state: [0, 0] + [counts[parent][j - 1] - counts[state][j] for j in range(2, len(fixed))]
+        for state, parent in parents.items()
+    }
+    if any(value < 0 for row in missing.values() for value in row):
+        raise ArithmeticError("negative missing-image count")
+    prefix = {state: row + [0] * (cutoff + 1 - len(row)) for state, row in counts.items()}
+    # Within each degree, only unshifted linear terms need this order.
+    order = "CDEPQSUVWXYZGFHTR"
+    for degree in range(len(fixed), cutoff + 1):
+        short = pair_count(fixed, degree, 6)
+        long = pair_count(fixed, degree, 8)
+        corrections = {"C": 2 * long, "D": short, "E": 2 * short,
+                       "P": long + pair_count(fixed, degree, 9)}
+        for state in missing:
+            enlarged = max((missing[state][j] * fixed[degree - j]
+                            for j in range(max(2, degree - len(fixed) + 1), len(fixed))),
+                           default=0)
+            corrections[state] = max(corrections[state], enlarged)
+        for state in order:
+            upper = rule_coefficient(prefix, state, degree) - corrections.get(state, 0)
+            if upper < 0:
+                raise ArithmeticError(f"negative corrected coefficient at {state}({degree})")
+            prefix[state][degree] = upper
+    return prefix
+
+
 def main():
-    counts = prefix_counts(DEPTH)
+    counts, fixed = prefix_counts(DEPTH)
     encoded = json.dumps(counts, sort_keys=True, separators=(",", ":")).encode()
     if sha256(encoded).hexdigest() != EXPECTED:
         raise ArithmeticError("motif count table differs from the certificate")
-    verify_supersolution(counts, UPPER, CERTIFICATE)
+    extended = corrected_prefix(counts, fixed, 52)
+    verify_supersolution(extended, UPPER, CERTIFICATE)
     print(json.dumps({"interval": ["4.00253", UPPER]}))
 
 
