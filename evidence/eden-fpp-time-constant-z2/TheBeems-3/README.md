@@ -2,9 +2,9 @@
 
 For independent exponential edge times of mean one on the undirected square lattice our enclosure is
 
-    0.3837608132 ≤ μ(e₁) ≤ 0.466750898.
+    0.3837608132 ≤ μ(e₁) ≤ 0.503.
 
-The improvement is on the lower side. The prior lower candidate [#4959 by @astandrik](https://github.com/astandrik/left-to-solve-biology/tree/2340786b4ca025b62bc9b28f55a77c9ad3552e24/evidence/eden-fpp-time-constant-z2/astandrik-3) gives 0.3837329033. The exact constant is open. The supplementary upper calculation is the six-residue comparison of @astandrik. See [PR 398](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/398) for a sharper upper estimate.
+The improvement is on the lower side. The prior lower candidate [#4959 by @astandrik](https://github.com/astandrik/left-to-solve-biology/tree/2340786b4ca025b62bc9b28f55a77c9ad3552e24/evidence/eden-fpp-time-constant-z2/astandrik-3) gives 0.3837329033. The exact constant is open. We retain the published upper endpoint. See [PR 409](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/409) for a sharper upper estimate.
 
 Put q = 59/100, θ = −log q and c = 1.3749. Let Tₙ be the first time any site on the vertical line of abscissa n is reached from the origin. We prove, for n ≥ 1 and t ≥ 0,
 
@@ -101,11 +101,7 @@ All entries are checked. In real units |a| ≤ 16, |f| ≤ 64, |R| ≤ 100. The 
 
 ## Upper endpoint
 
-For completeness the upper calculation is the six-row, three-column comparison from @astandrik in [PR 383](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/383). A set bit represents a real reached vertex at lag 0, 1 or 2 from the current column X, with a specified row residue modulo six. Start with one vertex at the origin. Any selected directed clock out of a representative reaches a physical neighbor. Even across the residue seam one follows the actual arrow. The only possible change to X is an east arrow from lag zero. On such an advance increment all lags, drop those past 2 and add the new leading site.
-
-For each of 258,048 masks with a nonempty front, use unit-rate arrows to absent sites in this window and each possible advance. Given old integer prices V, the new price W is the ceiling of (10⁹ plus the sum of destination prices) divided by the number of arrows. Use V after an advance and W internally. Internal arrivals set a zero bit, so decreasing integer order gives every internal price in time. Induction at the next event shows that expected time to advance plus the terminal V/10⁹ is at most W/10⁹. Eight sweeps count 4,669,440 arrows each and give max(W−V)=466750898 on the last one.
-
-Sum over n advances. The potential terms telescope with a bounded endpoint correction. A block from a single site ends at an actual reached site n columns east, with deterministically bounded vertical displacement since there are finitely many internal moves per advance. Restart with an independent random vertical reflection after every block. The independent displacements have mean zero. After k blocks the expected cost of following vertical arrows back to the axis is Oₙ(√k). Dividing by kn, taking k to infinity using Fatou's lemma and the known axial limit, and then taking n to infinity proves the stated upper endpoint.
+We use the published 0.503 in the problem statement from [Alm and Parviainen (2002)](https://doi.org/10.1017/S0963548302005266). Only the lower endpoint is recomputed.
 
 ## Attribution
 

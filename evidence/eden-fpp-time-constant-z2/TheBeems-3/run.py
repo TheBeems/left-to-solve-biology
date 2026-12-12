@@ -5,7 +5,7 @@ Adapted by TheBeems from astandrik's signed two-scale construction
 (b12df28e833587c0059fba1c838360fac326d1f0, desk #4948) and the original
 proposal and integer checks by aaroncaoyiran258 (PR 398, 13d5a5c6).
 Starting data and ideas from PRs 327, 345 and 366. Decoder after PR 382
-and desk 4386. The 6 by 3 upper comparison is by astandrik (PR 383).
+and desk 4386. 
 This version transfers signed residuals to eight rows, unrolls the tail
 before passing it on, and uses a cyclic sum estimate in the final test.
 """
@@ -4220,53 +4220,6 @@ zrj3bd)7NXaO+~^u{CRpE83}Oqp)B?22tpK1vSHC@X0jYMT*+t)^A+o#xez|t_!wLRFvxK6p5Rml62x-
 
 
 
-def narrow_upper():
-    """Three columns by six cyclic residues. Exact scaled waiting-time sweeps."""
-    width, cells, scale = 6, 18, 10**9
-    full = (1 << cells) - 1
-    front = (1 << width) - 1
-    adjacent = {}
-    for j in range(cells):
-        layer, row = divmod(j, width)
-        targets = [layer*width+(row+1) % width, layer*width+(row-1) % width]
-        if layer > 0:
-            targets.append(j-width)
-        if j+width < cells:
-            targets.append(j+width)
-        adjacent[1 << j] = tuple(1 << v for v in targets)
-
-    old = [0]*(full+1)
-    for sweep in range(8):
-        new = [0]*(full+1)
-        upper, states, arrows = 0, 0, 0
-        # A non-advancing event sets a zero bit, increasing the address.
-        for state in range(full,0,-1):
-            if not (state & front):
-                continue
-            states += 1
-            total, degree = scale, 0
-            remaining = state
-            while remaining:
-                bit = remaining & -remaining
-                remaining -= bit
-                if bit & front:
-                    total += old[((state << width) & full) | bit]
-                    degree += 1
-                for target in adjacent[bit]:
-                    if not (state & target):
-                        total += new[state | target]
-                        degree += 1
-            assert degree > 0
-            arrows += degree
-            new[state] = (total+degree-1)//degree
-            upper = max(upper,new[state]-old[state])
-        assert states == 258048 and arrows == 4669440
-        old = new
-        print("upper sweep",sweep+1,upper,flush=True)
-    return Fraction(upper, scale)
-
-
-
 def propose(a):
     assert np.all(np.isfinite(a)) and np.max(np.abs(a)) <= 64
     return np.rint(a*SCALE_LO).astype(np.int64)
@@ -4304,5 +4257,5 @@ if __name__ == "__main__":
         raise RuntimeError("Run with assertions enabled")
     lower=lower_bound()
     gc.collect()
-    upper=narrow_upper()
+    upper=Fraction(503,1000)  # Published baseline in the problem statement
     print(json.dumps({"interval":[str(lower),str(upper)]}))
