@@ -1,12 +1,31 @@
-# Two inclusive cutoffs for adaptive Boolean group testing
+# A uniform cutoff of 369/137 for adaptive Boolean group testing
 
-Testing individual items is minimax whenever there are exactly d positives among n items, 0 < d < n, and 13n ≤ 35d. For d ≥ 511 the same conclusion holds over the larger range 10n ≤ 27d. This improves the all-d cutoff of 269/100 reported in PR #92. The paper-and-code argument below is submitted as a research note for review. [Previous cutoff and obstruction tuples](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/92)
+Testing individual items is minimax whenever there are exactly d positives among n items, 0 < d < n, and 137n < 369d. In particular 486n ≤ 1309d suffices for every d, and M(114,307) = 306. For d ≥ 511 the same conclusion holds over the larger range 10n ≤ 27d. This improves the all-d cutoff of 269/100 reported in PR #92. The paper-and-code argument below is submitted as a research note for review. [Previous cutoff and obstruction tuples](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/92)
 
-An adaptive test asks whether the unknown d-subset intersects a specified pool. Write M(d,n) for the least achievable worst-case number of such tests. Testing n−1 individual items always suffices. The two lower bounds below establish equality in the stated ranges.
+An adaptive test asks whether the unknown d-subset intersects a specified pool. Write M(d,n) for the least achievable worst-case number of such tests. Testing n−1 individual items always suffices. The lower bounds below establish equality in the stated ranges.
 
-Each obstruction tuple (d,n,h,k) rules out a decision tree of height h by inspecting its first k levels. The Python appendix includes the 197 + 42 numeric tuples from the earlier note and the 114 new tuples in dependency order. A bound enters the table only after the verifier has derived it. The SHA-256 of the earlier note at the linked revision is `07729114371c21ed448df81da28b5e4c1ecaf011e05430f2c19170c4afa4eb64`. [Source of the earlier tuples](https://github.com/lefttosolve-bio/left-to-solve-biology/blob/fd06cda41749648788b2648440aadfeddc161211/notes/group-testing-hu-hwang-wang-cutoff/NickPlaysCrypto-1.md)
+Each obstruction tuple (d,n,h,k) rules out a decision tree of height h by inspecting its first k levels. The Python appendix includes the 197 + 42 numeric tuples from the earlier note and the next 114 tuples, and six further tuples in dependency order. A bound enters the table only after the verifier has derived it. The SHA-256 of the earlier note at the linked revision is `07729114371c21ed448df81da28b5e4c1ecaf011e05430f2c19170c4afa4eb64`. [Source of the earlier tuples](https://github.com/lefttosolve-bio/left-to-solve-biology/blob/fd06cda41749648788b2648440aadfeddc161211/notes/group-testing-hu-hwang-wang-cutoff/NickPlaysCrypto-1.md)
 
-## The finite certificate
+## Extending the uniform cutoff
+
+For each of the 1,008 integer pairs satisfying 1 ≤ d ≤ 510 and 35d/13 < n ≤ 27d/10, the verifier initializes a lower bound using the earlier results in this note. It replays six further prefix obstructions in dependency order. A tuple (d₀,n₀,h,t) excludes height h with a depth-t prefix. The third column gives the number of applications of the diagonal inequality.
+
+| New obstruction $(d_0,n_0,h,t)$ | Closed $(d,n)$ | Diagonal steps $q$ | Exact $M(d,n)$ |
+|---|---|---:|---:|
+| $(68,261,213,7)$ | $(114,307)$ | 46 | 306 |
+| $(61,232,190,8)$ | $(101,272)$ | 40 | 271 |
+| $(53,202,165,8)$ | $(88,237)$ | 35 | 236 |
+| $(100,376,311,8)$ | $(163,439)$ | 63 | 438 |
+| $(45,172,140,8)$ | $(75,202)$ | 30 | 201 |
+| $(89,343,280,7)$ | $(150,404)$ | 61 | 403 |
+
+For each row, $d=d_0+q$ and $n=n_0+q$. Hu, Hwang and Wang's diagonal inequality gives $M(d,n)\ge\min(n-1,h+1+2q)=n-1$. The singleton strategy gives the matching upper bound. Repeating the integer propagation with these six verified lower bounds proves every additional pair with $137n<369d$.
+
+Exactly 125 of the 1,008 pairs lie strictly below 369/137, and each attains n−1. For d ≥ 511 the 27/10 theorem below covers the entire new range. The first ratio at which this calculation leaves an endpoint unresolved is 369/137 itself, with 367 ≤ M(137,369) ≤ 368.
+
+The identity 369 × 486 − 137 × 1309 = 1 shows that any rational strictly between 1309/486 and 369/137 has denominator at least 486 + 137 = 623. Hence 1309/486 is the largest ratio below the strict boundary realized with d ≤ 510.
+
+## The finite certificate for 35/13
 
 The table starts with the counting lower bound, strengthened by evaluating the first query of each possible size. A first query of size \(k\) has \(\binom{n-k}{d}\) candidates on its negative branch and the complement on its positive branch. The larger branch is minimized where the negative count first crosses half of \(\binom nd\), or at the preceding size. The initialized table also applies the finite Hu–Hwang–Wang binomial bound. After each verified tuple, the table propagates three monotonic bounds and the stronger diagonal recurrence \(M(d,n)\ge\min(n-1,2+M(d-1,n-1))\). Hu–Hwang–Wang's Lemma 4 proves this even when an optimal first query could be a singleton. The other propagation steps use monotonicity in \(d\) and \(n\), and the singleton strategy \(M(d,n+1)\le1+M(d,n)\) for \(0<d<n\). [Hu, Hwang and Wang, Lemma 4 and Theorem 2](https://doi.org/10.1137/0602011) · [Leu, Lemmas 2.2–2.7](https://doi.org/10.1017/S1446181108000175)
 
@@ -531,10 +550,66 @@ def verify():
     if digest != '9a3f09d0b8846ccde66b33342de4bc591c2458e0511656da8bcfc7f3bdb54059':
         raise ValueError('endpoint digest differs')
     print('35/13 inclusive, 63168 finite pairs, periodic tail from d=274:', digest)
+    return table
+
+
+EXTENSION_BOUNDARY = Fraction(369, 137)
+EXTENSION_ROWS = [(68, 261, 213, 7), (61, 232, 190, 8), (53, 202, 165, 8),
+                  (100, 376, 311, 8), (45, 172, 140, 8), (89, 343, 280, 7)]
+
+
+def verify_extension(verified):
+    """Use only the original certificate and earlier rows in this replay."""
+    limit = 510
+    last = 27 * limit // 10
+    table = initialize(limit, last)
+    for a, b, height, _ in OLD_ANCHORS + NEW_ANCHORS:
+        if verified.get((a, b), 0) <= height:
+            raise ValueError(('source row not established by original replay', a, b, height))
+        table[a, b] = max(table[a, b], height + 1)
+
+    band = []
+    for d in range(1, limit + 1):
+        old = 35 * d // 13
+        table[d, old] = old - 1
+        for n in range(old + 1, 27 * d // 10 + 1):
+            band.append((Fraction(n, d), d, n))
+            q = (4 * d - n + 4) // 3 + 1
+            r = d - q
+            e = n - q - 4 - 4 * r
+            if q >= 0 and r >= 80 and e in (1, 2, 3):
+                lower = min(n - 1, 2 * q + 2 + ceil_log2(comb(4 * r + e, r)))
+                table[d, n] = max(table[d, n], lower)
+    update(table, limit, last)
+    band.sort()
+    if len(band) != 1008:
+        raise ValueError('incorrect finite band')
+    for a, b, height, depth in EXTENSION_ROWS:
+        if not (0 < a < b and table[a, b] <= height < b - 1):
+            raise ValueError(('unexpected input bound', a, b))
+        if not prefix_obstruction(table, a, b, height, depth):
+            raise ValueError(('height not ruled out', a, b, height, depth))
+        insert(table, a, b, height + 1)
+        if (a, b) == (68, 261) and table[114, 307] != 306:
+            raise ValueError('diagonal lift did not establish M(114,307)=306')
+
+    holes = [(ratio, d, n) for ratio, d, n in band if table[d, n] < n - 1]
+    if not holes or holes[0][0] != EXTENSION_BOUNDARY:
+        raise ValueError(('unexpected boundary', holes[:1]))
+    boundary, d0, n0 = holes[0]
+    predecessor = max(Fraction((boundary.numerator * d - 1) // boundary.denominator, d)
+                      for d in range(1, limit + 1))
+    closed = sum(ratio < boundary for ratio, _, _ in band)
+    remaining = [(d, n) for _, d, n in holes if n == 27 * d // 10]
+    print('M(114,307) =', table[114, 307])
+    print('uniform strict cutoff', boundary, 'inclusive cutoff', predecessor)
+    print('new pairs below boundary', closed, 'of', len(band), 'in the finite band')
+    print('first unclosed endpoint and lower bound', (d0, n0, table[d0, n0]))
+    print('unclosed endpoints for the inclusive 27/10 target', len(remaining))
 
 
 if __name__ == '__main__':
-    verify()
+    verify_extension(verify())
 ```
 
 ```javascript
